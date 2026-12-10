@@ -370,7 +370,7 @@ function MonthView({ tasks, currentMonth, onEdit, onDayClick }) {
 
 // ── MonthlyChart ──────────────────────────────────────────────────────────────
 
-function MonthlyChart({ tasks, completedTasks }) {
+function MonthlyChart({ tasks, completedTasks, workReminders = [] }) {
   const wrapRef = useRef(null);
   const [dims, setDims] = useState({ w: 300, h: 170 });
 
@@ -391,9 +391,11 @@ function MonthlyChart({ tasks, completedTasks }) {
   const rawData = Array.from({ length: 8 }, (_, i) => {
     const mo  = new Date(now.getFullYear(), now.getMonth() - (7 - i), 1);
     const me  = new Date(now.getFullYear(), now.getMonth() - (7 - i) + 1, 0);
-    const active = tasks.filter(t => { const d = new Date(t.date + "T00:00:00"); return d >= mo && d <= me; });
-    const comp   = completedTasks.filter(t => t.completionDate && new Date(t.completionDate) >= mo && new Date(t.completionDate) <= me);
-    return { val: Math.round(active.reduce((s,t)=>s+(t.amount||0),0)+comp.reduce((s,t)=>s+(t.amount||0),0)), mo };
+    const active = workReminders.length
+      ? workReminders.filter(r => r.creationDate && new Date(r.creationDate) >= mo && new Date(r.creationDate) <= me)
+      : tasks.filter(t => { const d = new Date(t.date + "T00:00:00"); return d >= mo && d <= me; });
+    const comp = completedTasks.filter(t => t.completionDate && new Date(t.completionDate) >= mo && new Date(t.completionDate) <= me);
+    return { val: Math.round(active.reduce((s,t)=>s+(Number(t.amount)||0),0)+comp.reduce((s,t)=>s+(Number(t.amount)||0),0)), mo };
   });
 
   // add mid-point volatility — insert extra waypoints between each real data point
@@ -694,6 +696,8 @@ const EMPTY_FORM = { name:"", date:"", startTime:"", endTime:"", priority:"mediu
 function TimeboxCalendar() {
   const [tasks,    setTasks]    = useState(INITIAL_TASKS);
   const [archived, setArchived] = useState([]);
+  const [workReminders, setWorkReminders] = useState([]);
+  const [completedReminders, setCompletedReminders] = useState([]);
   const [view,     setView]     = useState("week");
   const [week,     setWeek]     = useState(new Date());
   const [month,    setMonth]    = useState(new Date());
@@ -723,16 +727,36 @@ function TimeboxCalendar() {
       const importedTasks = Array.isArray(parsed) ? parsed : parsed.tasks;
       if (!Array.isArray(importedTasks)) throw new Error("No tasks array was found in this JSON file.");
       const valid = importedTasks.every(t => t && (typeof t.id === "string" || typeof t.id === "number") &&
-        typeof t.name === "string" && typeof t.date === "string" &&
+        typeof t.name === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(t.date) &&
         typeof t.startTime === "string" && typeof t.endTime === "string" &&
         ["high","medium","low"].includes(t.priority) &&
         ["in-progress","updated","delayed"].includes(t.status));
-      if (!valid) throw new Error("One or more tasks have invalid or missing fields.");
-      if (!window.confirm("Import this backup? Your current tasks and archive will be replaced.")) return;
+      if (!valid) throw new Error("One or more calendar tasks have invalid or missing fields.");
+
+      const reminderData = parsed.reminders && typeof parsed.reminders === "object" ? parsed.reminders : parsed;
+      const importedActive = Array.isArray(reminderData.active) ? reminderData.active : null;
+      const importedCompleted = Array.isArray(reminderData.completed) ? reminderData.completed : null;
+      const normalizeReminder = r => ({
+        ...r,
+        id: String(r.id ?? r.identifier ?? r.title ?? ""),
+        title: String(r.title ?? r.name ?? "Untitled reminder"),
+        notes: r.notes || "",
+        priority: ["high","medium","low"].includes(r.priority) ? r.priority : "low",
+        amount: Number(r.amount) || 0,
+        isCompleted: Boolean(r.isCompleted),
+      });
+      const nextActive = importedActive ? importedActive.map(normalizeReminder) : null;
+      const nextCompleted = importedCompleted ? importedCompleted.map(normalizeReminder) : null;
+
+      if (!window.confirm("Import Scriptable data? Calendar tasks and Work Reminders will be updated. Your current appearance settings will stay the same.")) return;
       setTasks(importedTasks);
-      setArchived(Array.isArray(parsed.archived) ? parsed.archived : []);
+      if (Array.isArray(parsed.deletedTasks)) setArchived(parsed.deletedTasks);
+      else if (Array.isArray(parsed.archived)) setArchived(parsed.archived);
+      if (nextActive) setWorkReminders(nextActive);
+      if (nextCompleted) setCompletedReminders(nextCompleted);
       if (parsed.theme && typeof parsed.theme === "object") setTheme(t => ({...t,...parsed.theme}));
-      alert("Timebox data imported successfully.");
+      const importedCount = (nextActive?.length || 0) + (nextCompleted?.length || 0);
+      alert("Timebox data imported. " + importedTasks.length + " calendar tasks and " + importedCount + " Work Reminders loaded.");
     } catch (error) {
       alert("Could not import JSON: " + (error.message || error));
     } finally { event.target.value = ""; }
@@ -750,12 +774,18 @@ function TimeboxCalendar() {
   const totalHours = viewTasks.reduce((a,t)=>a+calcDur(t.startTime,t.endTime),0);
 
   // finance
-  const totalActive = tasks.reduce((s,t)=>s+(t.amount||0),0);
+  const hasReminderSnapshot = workReminders.length > 0 || completedReminders.length > 0;
+  const totalActive = hasReminderSnapshot
+    ? workReminders.reduce((s,r)=>s+(Number(r.amount)||0),0)
+    : tasks.reduce((s,t)=>s+(t.amount||0),0);
   const halfUpfront = totalActive / 2;
   const now = new Date();
-  const lastMonthTotal = COMPLETED_TASKS
-    .filter(t=>t.completionDate&&new Date(t.completionDate)>=new Date(now.getFullYear(),now.getMonth()-1,1)&&new Date(t.completionDate)<=new Date(now.getFullYear(),now.getMonth(),0))
-    .reduce((s,t)=>s+(t.amount||0),0);
+  const lastMonthStart = new Date(now.getFullYear(),now.getMonth()-1,1);
+  const thisMonthStart = new Date(now.getFullYear(),now.getMonth(),1);
+  const lastMonthItems = hasReminderSnapshot ? completedReminders : COMPLETED_TASKS;
+  const lastMonthTotal = lastMonthItems
+    .filter(t=>t.completionDate&&new Date(t.completionDate)>=lastMonthStart&&new Date(t.completionDate)<thisMonthStart)
+    .reduce((s,t)=>s+(Number(t.amount)||0),0);
 
   const navigate = dir => {
     if(view==="week"){const d=new Date(week);d.setDate(d.getDate()+dir*7);setWeek(d);}
@@ -966,6 +996,29 @@ function TimeboxCalendar() {
             </div>
           </div>
 
+          {/* Work Reminders — imported from Scriptable */}
+          {workReminders.length > 0 && (
+            <div style={card}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
+                <SectionTitle label="Work Reminders" icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T.textSub} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>} />
+                <span style={{fontSize:10,color:T.textMute}}>{workReminders.length}</span>
+              </div>
+              <div style={{display:"flex",flexDirection:"column",gap:7,maxHeight:360,overflowY:"auto"}}>
+                {workReminders.map((r,i)=>(
+                  <div key={r.id || i} style={{background:"linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025))",border:"1px solid rgba(255,255,255,0.10)",boxShadow:GLASS_RIM,borderRadius:9,padding:"10px 11px",position:"relative"}}>
+                    {r.amount > 0 && <div style={{position:"absolute",top:10,right:10,fontSize:13,fontWeight:700,color:T.finActive}}>{fi(r.amount)}</div>}
+                    <div style={{fontSize:11,fontWeight:600,color:T.text,paddingRight:r.amount>0?54:0,lineHeight:1.35}}>{r.title}</div>
+                    <div style={{display:"flex",alignItems:"center",gap:6,marginTop:6,flexWrap:"wrap"}}>
+                      <span style={{fontSize:8,fontWeight:700,textTransform:"uppercase",letterSpacing:".05em",padding:"3px 6px",borderRadius:4,background:rgba(PRIORITY_ACCENT[r.priority]||T.green,0.22),color:PRIORITY_ACCENT[r.priority]||T.green}}>{r.priority}</span>
+                      {r.duration && <span style={{fontSize:9,color:T.textSub}}>{r.duration}</span>}
+                    </div>
+                    {r.notes && <div style={{fontSize:10,color:T.textSub,marginTop:6,lineHeight:1.4}}>{r.notes}</div>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* archived */}
           {archived.length > 0 && (
             <div style={card}>
@@ -992,7 +1045,7 @@ function TimeboxCalendar() {
           label="Monthly Earnings"
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T.textSub} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>}
         />
-        <MonthlyChart tasks={tasks} completedTasks={COMPLETED_TASKS} />
+        <MonthlyChart tasks={tasks} completedTasks={hasReminderSnapshot ? completedReminders : COMPLETED_TASKS} workReminders={workReminders} />
       </div>
     </div>
   );
