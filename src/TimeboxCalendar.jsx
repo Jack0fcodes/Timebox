@@ -499,10 +499,11 @@ const PRESETS = [
   { id:"grape",  name:"Grape",  high:"#FF375F", medium:"#BF5AF2", low:"#5E5CE6", glow1:"#BF5AF2", glow2:"#FF375F", glow3:"#5E5CE6", finActive:"#BF5AF2", finHalf:"#5E5CE6", finLast:"#FF375F", chartFrom:"#5E5CE6", chartTo:"#BF5AF2" },
   { id:"mono",   name:"Mono",   high:"#F2F2F2", medium:"#A8A8A8", low:"#6E6E6E", glow1:"#FFFFFF", glow2:"#FFFFFF", glow3:"#FFFFFF", finActive:"#F2F2F2", finHalf:"#A8A8A8", finLast:"#6E6E6E", chartFrom:"#6E6E6E", chartTo:"#F2F2F2" },
 ];
-const DEFAULT_THEME = { ...PRESETS[0], glowStrength:50, blur:28 };
+const DEFAULT_THEME = { ...PRESETS[0], backgroundColor:"#111111", glowStrength:50, blur:28 };
 
 // Pushes the chosen theme into the shared style tokens (called at the top of every root render)
 function applyTheme(th) {
+  T.bg = th.backgroundColor || "#111111";
   T.red = th.high; T.blue = th.medium; T.green = th.low;
   T.finActive = th.finActive; T.finHalf = th.finHalf; T.finLast = th.finLast;
   T.chartFrom = th.chartFrom; T.chartTo = th.chartTo;
@@ -603,6 +604,13 @@ function SettingsPanel({ theme, setTheme }) {
             {swatch(k)}<span style={{ fontSize:11, color:T.textSub }}>{t}</span>
           </div>
         ))}
+      </div>
+
+      {divider}
+      <div style={label}>Background color</div>
+      <div style={{ display:"flex", alignItems:"center", gap:9 }}>
+        {swatch("backgroundColor")}
+        <span style={{ fontSize:11, color:T.textSub }}>{theme.backgroundColor || "#111111"}</span>
       </div>
 
       {divider}
