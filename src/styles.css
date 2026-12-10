@@ -12,3 +12,8 @@ html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
 body { min-height: 100vh; }
 button, input, select, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
+
+/* iPad/iPhone viewport and safe-area support for standalone PWA mode. */
+html, body, #root { min-height: 100%; }
+body { min-height: 100vh; min-height: 100dvh; }
+#root { min-height: 100vh; min-height: 100dvh; }

@@ -8,3 +8,12 @@ createRoot(document.getElementById("root")).render(
     <TimeboxCalendar />
   </React.StrictMode>
 );
+
+// Register the service worker for installability and app-shell offline support.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.error("Timebox service worker registration failed:", error);
+    });
+  });
+}
