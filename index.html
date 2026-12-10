@@ -13,7 +13,36 @@
     <title>Timebox</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <main style="min-height:100vh;display:grid;place-items:center;background:#111318;color:#f2f2f2;font:16px system-ui,sans-serif">
+        Starting Timebox…
+      </main>
+    </div>
+    <script>
+      (function () {
+        function showStartupError(message) {
+          var root = document.getElementById("root");
+          if (!root || root.dataset.timeboxError) return;
+          root.dataset.timeboxError = "true";
+          var main = document.createElement("main");
+          main.style.cssText = "min-height:100vh;padding:24px;background:#111318;color:#f2f2f2;font:14px system-ui,sans-serif;box-sizing:border-box";
+          var heading = document.createElement("h1");
+          heading.textContent = "Timebox couldn't start";
+          heading.style.fontSize = "22px";
+          var detail = document.createElement("pre");
+          detail.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;color:#ffb4ab;background:#242424;padding:14px;border-radius:10px";
+          detail.textContent = String(message || "Unknown startup error");
+          main.append(heading, detail);
+          root.replaceChildren(main);
+        }
+        window.addEventListener("error", function (event) {
+          showStartupError(event.message || (event.target && event.target.src) || "A script or asset failed to load.");
+        }, true);
+        window.addEventListener("unhandledrejection", function (event) {
+          showStartupError(event.reason && (event.reason.stack || event.reason.message) || event.reason);
+        });
+      })();
+    </script>
+    <script type="module" src="%BASE_URL%src/main.jsx"></script>
   </body>
 </html>
