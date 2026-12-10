@@ -1,56 +1,29 @@
 # Timebox
 
-A React-based calendar and task planner built with Vite.
+A standalone, Board-style HTML progressive web app for calendar and task planning.
 
-## Requirements
+## Run the app
 
-- Node.js 18.18+ (or a compatible newer LTS release)
-- npm
+No local installation or build step is needed. Open:
 
-## Getting started
+https://jack0fcodes.github.io/Timebox/
 
-```bash
-npm install
-npm run dev
-```
+## GitHub Pages
 
-## Production build
+The app is served directly from the repository's root `index.html`. Keep GitHub Pages set to **Deploy from a branch → main → / (root)** in **Settings → Pages**.
 
-```bash
-npm run build
-npm run preview
-```
+## Add to iPad Home Screen
 
-## Deployment (GitHub Pages)
+1. Open the site in Safari.
+2. Tap **Share**.
+3. Choose **Add to Home Screen**.
+4. Keep **Open as Web App** enabled if shown, then tap **Add**.
 
-1. In the repository, open **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Push to `main` (or run the workflow manually from the Actions tab). The workflow builds and publishes the app.
-4. The site URL will be `https://jack0fcodes.github.io/Timebox/` after the first successful deployment.
+## App files
 
-## Progressive Web App
+- `index.html` — complete app interface and app logic.
+- `manifest.webmanifest` — PWA name, display mode, and icons.
+- `sw.js` — service worker and app-shell caching.
+- `public/icons/` — Home Screen icons.
 
-Timebox includes a web app manifest, install icons, and a service worker for app-shell caching. Deploy it to an HTTPS origin to enable installation.
-
-On iPad, open the deployed site in Safari, tap **Share**, choose **Add to Home Screen**, keep **Open as Web App** enabled if shown, then tap **Add**.
-
-Offline support currently covers the app shell and previously fetched same-origin assets. Task persistence and offline data synchronization are not included yet.
-
-## Project structure
-
-```text
-Timebox/
-├── index.html
-├── package.json
-├── README.md
-├── public/
-│   ├── manifest.webmanifest
-│   ├── sw.js
-│   └── icons/
-│       ├── timebox-192.png
-│       └── timebox-512.png
-└── src/
-    ├── main.jsx
-    ├── styles.css
-    └── TimeboxCalendar.jsx
-```
+The HTML uses React from a CDN, as the Board app does. Babel Standalone transforms the embedded JSX in the browser; no Vite build or npm installation is required.
