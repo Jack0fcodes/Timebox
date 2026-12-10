@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Test initial UI render
+        run: npm run smoke
       - name: Build app
         run: npm run build
       - name: Upload Pages artifact
