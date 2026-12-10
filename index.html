@@ -693,21 +693,54 @@ function SettingsPanel({ theme, setTheme, onExport, onImport, importInputRef }) 
 
 const EMPTY_FORM = { name:"", date:"", startTime:"", endTime:"", priority:"medium", status:"in-progress", notes:"", amount:"" };
 
+const TIMEBOX_STORAGE_KEY = "timebox-app-data-v1";
+
+function loadSavedData() {
+  try {
+    const raw = window.localStorage.getItem(TIMEBOX_STORAGE_KEY);
+    if (!raw) return {};
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return {};
+    return saved;
+  } catch (error) {
+    console.warn("Timebox could not read saved data:", error);
+    return {};
+  }
+}
+
 function TimeboxCalendar() {
-  const [tasks,    setTasks]    = useState(INITIAL_TASKS);
-  const [archived, setArchived] = useState([]);
-  const [workReminders, setWorkReminders] = useState([]);
-  const [completedReminders, setCompletedReminders] = useState([]);
-  const [hasImportedReminderData, setHasImportedReminderData] = useState(false);
+  const [savedData] = useState(loadSavedData);
+  const [tasks,    setTasks]    = useState(() => Array.isArray(savedData.tasks) ? savedData.tasks : INITIAL_TASKS);
+  const [archived, setArchived] = useState(() => Array.isArray(savedData.archived) ? savedData.archived : (Array.isArray(savedData.deletedTasks) ? savedData.deletedTasks : []));
+  const [workReminders, setWorkReminders] = useState(() => Array.isArray(savedData.workReminders) ? savedData.workReminders : []);
+  const [completedReminders, setCompletedReminders] = useState(() => Array.isArray(savedData.completedReminders) ? savedData.completedReminders : []);
+  const [hasImportedReminderData, setHasImportedReminderData] = useState(() => Boolean(savedData.hasImportedReminderData));
   const [view,     setView]     = useState("week");
   const [week,     setWeek]     = useState(new Date());
   const [month,    setMonth]    = useState(new Date());
   const [showForm, setShowForm] = useState(false);
   const [form,     setForm]     = useState(EMPTY_FORM);
   const [editId,   setEditId]   = useState(null);
-  const [theme,    setTheme]    = useState(DEFAULT_THEME);
+  const [theme,    setTheme]    = useState(() => savedData.theme && typeof savedData.theme === "object" ? { ...DEFAULT_THEME, ...savedData.theme } : DEFAULT_THEME);
   const [showSettings, setShowSettings] = useState(false);
   const importInputRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(TIMEBOX_STORAGE_KEY, JSON.stringify({
+        version: 1,
+        savedAt: new Date().toISOString(),
+        tasks,
+        archived,
+        workReminders,
+        completedReminders,
+        hasImportedReminderData,
+        theme
+      }));
+    } catch (error) {
+      console.warn("Timebox could not save data locally:", error);
+    }
+  }, [tasks, archived, workReminders, completedReminders, hasImportedReminderData, theme]);
 
   const exportJSON = () => {
     const backup = { app:"Timebox", schemaVersion:1, exportedAt:new Date().toISOString(), tasks, archived, deletedTasks:archived, reminders:{active:workReminders,completed:completedReminders}, theme };
