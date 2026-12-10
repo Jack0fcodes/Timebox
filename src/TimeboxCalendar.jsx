@@ -315,12 +315,13 @@ function MonthlyChart({ tasks, completedTasks }) {
 
   useEffect(() => {
     const el = wrapRef.current; if (!el) return;
+    setDims({ w: Math.round(el.offsetWidth || 300), h: 170 });
+    if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(entries => {
       const { width } = entries[0].contentRect;
       setDims({ w: Math.round(width), h: 170 });
     });
     ro.observe(el);
-    setDims({ w: Math.round(el.offsetWidth), h: 170 });
     return () => ro.disconnect();
   }, []);
 
