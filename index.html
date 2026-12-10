@@ -585,7 +585,7 @@ function ambientBackground(th) {
   ].join(", ");
 }
 
-function SettingsPanel({ theme, setTheme }) {
+function SettingsPanel({ theme, setTheme, onExport, onImport, importInputRef }) {
   const set = (k, v) => setTheme(t => ({ ...t, [k]: v }));
   const label = { fontSize:10, fontWeight:600, textTransform:"uppercase", letterSpacing:".08em", color:T.textMute, marginBottom:8 };
   const swatch = k => (
@@ -613,10 +613,19 @@ function SettingsPanel({ theme, setTheme }) {
       boxShadow:`0 24px 60px rgba(0,0,0,0.6), ${GLASS_RIM}`,
     }}>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-        <span style={{ fontSize:13, fontWeight:600, color:T.text }}>Appearance</span>
-        <button onClick={() => setTheme(DEFAULT_THEME)} style={{ ...glassBtn({ padding:"3px 10px", fontSize:11, borderRadius:7 }) }}>Reset</button>
+        <span style={{ fontSize:13, fontWeight:600, color:T.text }}>Settings</span>
+        <button onClick={() => setTheme(DEFAULT_THEME)} style={{ ...glassBtn({ padding:"3px 10px", fontSize:11, borderRadius:7 }) }}>Reset appearance</button>
       </div>
 
+      <div style={label}>Data backup</div>
+      <div style={{ display:"flex", gap:7, marginBottom:7 }}>
+        <button onClick={onExport} style={glassBtn({flex:1,padding:"8px 9px",fontSize:11,fontWeight:600})}>↓ Export JSON</button>
+        <button onClick={() => importInputRef.current?.click()} style={glassBtn({flex:1,padding:"8px 9px",fontSize:11,fontWeight:600})}>↑ Import JSON</button>
+      </div>
+      <input ref={importInputRef} type="file" accept=".json,application/json" style={{display:"none"}} onChange={onImport}/>
+      <div style={{fontSize:10,color:T.textMute,lineHeight:1.45}}>Back up or restore tasks, archive and appearance settings. Import replaces current Timebox data.</div>
+
+      {divider}
       <div style={label}>Theme</div>
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
         {PRESETS.map(p => {
@@ -693,6 +702,42 @@ function TimeboxCalendar() {
   const [editId,   setEditId]   = useState(null);
   const [theme,    setTheme]    = useState(DEFAULT_THEME);
   const [showSettings, setShowSettings] = useState(false);
+  const importInputRef = useRef(null);
+
+  const exportJSON = () => {
+    const backup = { app:"Timebox", schemaVersion:1, exportedAt:new Date().toISOString(), tasks, archived, theme };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "timebox-backup-" + fmtDate(new Date()) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  const importJSON = async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const importedTasks = Array.isArray(parsed) ? parsed : parsed.tasks;
+      if (!Array.isArray(importedTasks)) throw new Error("No tasks array was found in this JSON file.");
+      const valid = importedTasks.every(t => t && (typeof t.id === "string" || typeof t.id === "number") &&
+        typeof t.name === "string" && typeof t.date === "string" &&
+        typeof t.startTime === "string" && typeof t.endTime === "string" &&
+        ["high","medium","low"].includes(t.priority) &&
+        ["in-progress","updated","delayed"].includes(t.status));
+      if (!valid) throw new Error("One or more tasks have invalid or missing fields.");
+      if (!window.confirm("Import this backup? Your current tasks and archive will be replaced.")) return;
+      setTasks(importedTasks);
+      setArchived(Array.isArray(parsed.archived) ? parsed.archived : []);
+      if (parsed.theme && typeof parsed.theme === "object") setTheme(t => ({...t,...parsed.theme}));
+      alert("Timebox data imported successfully.");
+    } catch (error) {
+      alert("Could not import JSON: " + (error.message || error));
+    } finally { event.target.value = ""; }
+  };
+
   applyTheme(theme);
 
   const wd = getWeekDates(week);
@@ -761,7 +806,7 @@ function TimeboxCalendar() {
           </svg>
         </button>
         {showSettings && <div onClick={() => setShowSettings(false)} style={{ position:"fixed", inset:0, zIndex:50 }} />}
-        {showSettings && <SettingsPanel theme={theme} setTheme={setTheme} />}
+        {showSettings && <SettingsPanel theme={theme} setTheme={setTheme} onExport={exportJSON} onImport={importJSON} importInputRef={importInputRef} />}
       </div>
 
       {/* ── stat chips ── */}
