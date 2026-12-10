@@ -9,5 +9,4 @@
   "orientation":"any",
   "background_color":"#111111",
   "theme_color":"#111111",
-  "icons":[{"src":"./public/icons/timebox.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
 }
