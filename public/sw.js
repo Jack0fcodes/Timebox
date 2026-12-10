@@ -1,9 +1,10 @@
 const CACHE_NAME = "timebox-shell-v1";
+const APP_BASE = self.registration.scope;
 const APP_SHELL = [
-  "/",
-  "/manifest.webmanifest",
-  "/icons/timebox-192.png",
-  "/icons/timebox-512.png"
+  APP_BASE,
+  new URL("manifest.webmanifest", APP_BASE).href,
+  new URL("icons/timebox-192.png", APP_BASE).href,
+  new URL("icons/timebox-512.png", APP_BASE).href
 ];
 
 self.addEventListener("install", (event) => {
@@ -35,10 +36,10 @@ self.addEventListener("fetch", (event) => {
       fetch(request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(APP_BASE, copy));
           return response;
         })
-        .catch(() => caches.match("/"))
+        .catch(() => caches.match(APP_BASE))
     );
     return;
   }
