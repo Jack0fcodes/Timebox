@@ -1,4 +1,4 @@
-const CACHE_NAME = "timebox-shell-v1";
+const CACHE_NAME = "timebox-shell-v2";
 const APP_BASE = self.registration.scope;
 const APP_SHELL = [
   APP_BASE,

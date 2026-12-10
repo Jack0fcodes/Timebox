@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  // Relative asset paths allow deployment at a domain root or a GitHub Pages subpath.
-  base: "./"
+  // GitHub Pages serves this project from /Timebox/, not the domain root.
+  base: "/Timebox/"
 });
