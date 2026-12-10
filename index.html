@@ -698,6 +698,7 @@ function TimeboxCalendar() {
   const [archived, setArchived] = useState([]);
   const [workReminders, setWorkReminders] = useState([]);
   const [completedReminders, setCompletedReminders] = useState([]);
+  const [hasImportedReminderData, setHasImportedReminderData] = useState(false);
   const [view,     setView]     = useState("week");
   const [week,     setWeek]     = useState(new Date());
   const [month,    setMonth]    = useState(new Date());
@@ -709,7 +710,7 @@ function TimeboxCalendar() {
   const importInputRef = useRef(null);
 
   const exportJSON = () => {
-    const backup = { app:"Timebox", schemaVersion:1, exportedAt:new Date().toISOString(), tasks, archived, theme };
+    const backup = { app:"Timebox", schemaVersion:1, exportedAt:new Date().toISOString(), tasks, archived, deletedTasks:archived, reminders:{active:workReminders,completed:completedReminders}, theme };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -754,6 +755,7 @@ function TimeboxCalendar() {
       else if (Array.isArray(parsed.archived)) setArchived(parsed.archived);
       if (nextActive) setWorkReminders(nextActive);
       if (nextCompleted) setCompletedReminders(nextCompleted);
+      if (nextActive || nextCompleted) setHasImportedReminderData(true);
       if (parsed.theme && typeof parsed.theme === "object") setTheme(t => ({...t,...parsed.theme}));
       const importedCount = (nextActive?.length || 0) + (nextCompleted?.length || 0);
       alert("Timebox data imported. " + importedTasks.length + " calendar tasks and " + importedCount + " Work Reminders loaded.");
@@ -774,7 +776,7 @@ function TimeboxCalendar() {
   const totalHours = viewTasks.reduce((a,t)=>a+calcDur(t.startTime,t.endTime),0);
 
   // finance
-  const hasReminderSnapshot = workReminders.length > 0 || completedReminders.length > 0;
+  const hasReminderSnapshot = hasImportedReminderData;
   const totalActive = hasReminderSnapshot
     ? workReminders.reduce((s,r)=>s+(Number(r.amount)||0),0)
     : tasks.reduce((s,t)=>s+(t.amount||0),0);
@@ -1045,7 +1047,7 @@ function TimeboxCalendar() {
           label="Monthly Earnings"
           icon={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T.textSub} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>}
         />
-        <MonthlyChart tasks={tasks} completedTasks={hasReminderSnapshot ? completedReminders : COMPLETED_TASKS} workReminders={workReminders} />
+        <MonthlyChart tasks={tasks} completedTasks={hasReminderSnapshot ? completedReminders : COMPLETED_TASKS} workReminders={hasReminderSnapshot ? workReminders : []} />
       </div>
     </div>
   );
