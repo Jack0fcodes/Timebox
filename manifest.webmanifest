@@ -1,12 +1,20 @@
 {
-  "id":"./",
-  "name":"Timebox",
-  "short_name":"Timebox",
-  "description":"Timebox calendar and task planner.",
-  "start_url":"./",
-  "scope":"./",
-  "display":"standalone",
-  "orientation":"any",
-  "background_color":"#111111",
-  "theme_color":"#111111"
+  "id": "./",
+  "name": "Timebox",
+  "short_name": "Timebox",
+  "description": "Timebox calendar and task planner.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "./public/icons/timebox-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
