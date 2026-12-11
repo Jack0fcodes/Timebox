@@ -1036,7 +1036,7 @@ function TimeboxCalendar() {
                 {label:"Last month",   val:fi(lastMonthTotal), color:T.finLast},
               ].map(item=>(
                 <div key={item.label} style={{ background:"linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02))", border:"1px solid rgba(255,255,255,0.10)", boxShadow:GLASS_RIM, borderRadius:10, padding:"12px 12px" }}>
-                  <div style={{ fontSize:9, color:T.textMute, textTransform:"uppercase", letterSpacing:".06em", marginBottom:5 }}>{item.label}</div>
+                  <div style={{ fontSize:9, color:T.textMute, textTransform:"uppercase", letterSpacing:".06em", lineHeight:"11px", minHeight:22, marginBottom:5 }}>{item.label}</div>
                   <div style={{ fontSize:18, fontWeight:600, color:item.color }}>{item.val}</div>
                 </div>
               ))}
