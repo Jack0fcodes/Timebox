@@ -458,9 +458,8 @@ function MonthlyChart({ tasks, completedTasks, workReminders = [] }) {
         {/* main line */}
         <path d={linePath} fill="none" stroke={`url(#${uid}-stroke)`} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
 
-        {/* endpoint dot — clean, no glow */}
-        <circle cx={endX} cy={endY} r={5} fill="#F2F2F2" />
-        <circle cx={endX} cy={endY} r={2.5} fill={T.chartTo} />
+        {/* flat endpoint dot matching the line */}
+        <circle cx={endX} cy={endY} r={4} fill={T.chartTo} />
 
         {/* first + last month labels */}
         {[rawData[0], rawData[rawData.length-1]].map((d, i) => (
