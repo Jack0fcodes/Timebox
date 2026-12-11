@@ -731,6 +731,12 @@ function TimeboxCalendar() {
   const [theme,    setTheme]    = useState(() => savedData.theme && typeof savedData.theme === "object" ? { ...DEFAULT_THEME, ...savedData.theme } : DEFAULT_THEME);
   const [showSettings, setShowSettings] = useState(false);
   const importInputRef = useRef(null);
+  const [compactLayout, setCompactLayout] = useState(() => window.innerWidth <= 760);
+  useEffect(() => {
+    const updateLayout = () => setCompactLayout(window.innerWidth <= 760);
+    window.addEventListener("resize", updateLayout);
+    return () => window.removeEventListener("resize", updateLayout);
+  }, []);
 
   useEffect(() => {
     try {
@@ -881,7 +887,7 @@ function TimeboxCalendar() {
       </div>
 
       {/* ── stat chips ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:8, marginBottom:12 }}>
+      <div style={{ display:"grid", gridTemplateColumns:compactLayout ? "repeat(2,minmax(0,1fr))" : "repeat(4,minmax(0,1fr))", gap:8, marginBottom:12 }}>
         {[
           {label:"Tasks",  val:viewTasks.length,                                             color:T.text},
           {label:"Hours",  val:totalHours.toFixed(1),                                        color:T.text},
@@ -896,7 +902,7 @@ function TimeboxCalendar() {
       </div>
 
       {/* ── main layout ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 260px", gap:12, alignItems:"start" }}>
+      <div style={{ display:"grid", gridTemplateColumns:compactLayout ? "minmax(0,1fr)" : "minmax(0,1fr) 260px", gap:12, alignItems:"start" }}>
 
         {/* left — calendar */}
         <div>
@@ -942,9 +948,9 @@ function TimeboxCalendar() {
                   </svg>
                 </button>
               </div>
-              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:compactLayout?4:8, minWidth:0 }}>
                 <button style={navBtnStyle} onClick={()=>navigate(-1)}>←</button>
-                <span style={{ fontSize:12, fontWeight:500, color:T.textSub, minWidth:190, textAlign:"center" }}>{navTitle}</span>
+                <span style={{ fontSize:compactLayout?10:12, fontWeight:500, color:T.textSub, minWidth:compactLayout?0:190, maxWidth:compactLayout?125:"none", textAlign:"center", whiteSpace:"normal", lineHeight:1.2 }}>{navTitle}</span>
                 <button style={navBtnStyle} onClick={()=>navigate(1)}>→</button>
               </div>
             </div>
@@ -1017,7 +1023,7 @@ function TimeboxCalendar() {
             {/* active */}
             <div style={{ marginBottom:16 }}>
               <div style={{ fontSize:10, color:T.textMute, textTransform:"uppercase", letterSpacing:".06em", marginBottom:4 }}>Active</div>
-              <div style={{ fontSize:34, fontWeight:700, color:T.finActive, letterSpacing:"-.02em" }}>{fi(totalActive)}</div>
+              <div style={{ fontSize:compactLayout?26:34, fontWeight:700, color:T.finActive, letterSpacing:"-.02em" }}>{fi(totalActive)}</div>
             </div>
 
             {/* divider */}
